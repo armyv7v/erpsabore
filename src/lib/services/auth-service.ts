@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AppRole, AuthUser } from "@/lib/types/erp";
 import { isSupabaseConfigured, isPlaywrightBypassActive } from "@/lib/supabase/config";
+import { createPlaywrightBypassSupabaseClient } from "@/lib/supabase/bypass-client";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureDefaultProfile } from "@/lib/repositories/profile-repository";
 
@@ -26,7 +27,7 @@ export async function getOptionalAuthContext(): Promise<AuthContext | null> {
         fullName: "Administrador E2E",
         role: "admin",
       },
-      supabase: {} as any,
+      supabase: createPlaywrightBypassSupabaseClient(),
     };
   }
 

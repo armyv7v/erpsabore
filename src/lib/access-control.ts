@@ -2,9 +2,28 @@ import type { AppRole } from "@/lib/types/erp";
 
 const roleAllowedPrefixes: Record<AppRole, string[]> = {
   admin: ["/"],
-  ventas: ["/", "/ventas", "/cotizaciones", "/facturacion", "/crm", "/catalogo", "/despachos"],
-  finanzas: ["/", "/facturacion", "/finanzas", "/proveedores", "/rrhh/nomina", "/reportes"],
-  bodega: ["/", "/inventario", "/catalogo", "/despachos", "/proveedores"],
+  // Keep prefixes aligned with navigation.ts — every sidebar/mobile link must open.
+  ventas: [
+    "/",
+    "/pos",
+    "/ventas",
+    "/cotizaciones",
+    "/catalogo",
+    "/reportes",
+    "/despachos",
+    "/crm",
+    "/facturacion",
+  ],
+  finanzas: [
+    "/",
+    "/ventas",
+    "/facturacion",
+    "/finanzas",
+    "/proveedores",
+    "/rrhh/nomina",
+    "/reportes",
+  ],
+  bodega: ["/", "/inventario", "/catalogo", "/reportes", "/despachos", "/proveedores"],
   rrhh: ["/", "/empleados", "/rrhh", "/reportes"],
   cliente: ["/", "/catalogo", "/ventas", "/despachos"],
 };

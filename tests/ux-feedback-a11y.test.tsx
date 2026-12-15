@@ -50,7 +50,7 @@ describe("Fase 5.3 — feedback inmediato <400ms (Doherty)", () => {
 
     const start = performance.now();
     submitForm(container);
-    const sending = await screen.findByText("Enviando...");
+    const sending = await screen.findByText(/enviando/i);
     const elapsed = performance.now() - start;
 
     expect(sending).toBeDefined();
@@ -70,7 +70,7 @@ describe("Fase 5.3 — feedback inmediato <400ms (Doherty)", () => {
 
     // Timeout amplio: el entorno jsdom es lento; lo que se verifica es la
     // transición a confirmación con salida, no la latencia del runner.
-    await screen.findByText("Revisá tu correo", undefined, { timeout: 5000 });
+    await screen.findByText(/revise su correo/i, undefined, { timeout: 5000 });
     expect(screen.getByRole("link", { name: /volver al inicio de sesión/i })).toHaveAttribute(
       "href",
       "/login",
@@ -89,7 +89,7 @@ describe("Fase 5.3 — feedback inmediato <400ms (Doherty)", () => {
 
     const start = performance.now();
     submitForm(container);
-    await screen.findByText("Actualizando...");
+    await screen.findByText(/actualizando/i);
     const elapsed = performance.now() - start;
 
     expect(screen.getByRole("button", { name: /actualizando/i }).hasAttribute("disabled")).toBe(true);
@@ -127,7 +127,7 @@ describe("Fase 5.3 — feedback inmediato <400ms (Doherty)", () => {
 
     submitForm(container);
 
-    await screen.findByText("Ingresando...");
+    await screen.findByText(/ingresando/i);
     expect(screen.getByRole("button", { name: /ingresando/i }).hasAttribute("disabled")).toBe(true);
 
     resolveAction({ status: "error", message: "cierre controlado" });
@@ -186,7 +186,7 @@ describe("Fase 5.3 — teclado y foco (labels asociados, toggles expuestos)", ()
       "button",
     );
     expect(
-      screen.getByRole("link", { name: /olvidaste tu contraseña/i }).getAttribute("href"),
+      screen.getByRole("link", { name: /olvid[oó] su contrase[nñ]a/i }).getAttribute("href"),
     ).toBe("/forgot-password");
   });
 

@@ -6,11 +6,14 @@ test.describe('Flujo de Facturación Electrónica (DTE) y Gestión de Cobros', (
     // Ir directo a la página de facturación. Como PLAYWRIGHT_TEST_BYPASS está activo,
     // el middleware y auth-service saltearán la autenticación Supabase real
     // y cargarán el contexto mockeado de Administrador automáticamente.
-    await page.goto('/facturacion');
+    await page.goto('/facturacion', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await expect(page.getByRole('heading', { name: /facturaci[oó]n/i }).first()).toBeVisible({
+      timeout: 30000,
+    });
   });
 
   test('debería renderizar la página de facturación y mostrar las métricas correctas', async ({ page }) => {
-    // Validar título principal
+    // Shell h1 is "Facturación"; workspace keeps the legacy h2 "Facturación ERP".
     await expect(page.getByRole('heading', { name: 'Facturación ERP' })).toBeVisible();
     
     // Validar tarjetas de métricas
@@ -27,17 +30,20 @@ test.describe('Flujo de Facturación Electrónica (DTE) y Gestión de Cobros', (
     await expect(page.locator('text=Certificado Digital (Firma Electrónica)')).toBeVisible();
     await expect(page.locator('text=Folios Autorizados (CAF)')).toBeVisible();
 
-    // Simular carga de archivos
-    // 1. Cargar certificado digital mockeado (.pfx)
+    // Cert upload is a real form submit (file + password). A mock buffer is not a
+    // valid PKCS#12, so we only assert the controls are wired — not a fake success.
+    await expect(page.locator('input[accept=".pfx,.p12"]')).toBeVisible();
+    await expect(page.getByPlaceholder('Contraseña del certificado digital')).toBeVisible();
+    await expect(page.getByRole('button', { name: /cargar y configurar firma real/i })).toBeVisible();
+
     const certFile = {
       name: 'firma_mock.pfx',
       mimeType: 'application/x-pkcs12',
       buffer: Buffer.from('mock-certificate'),
     };
     await page.setInputFiles('input[accept=".pfx,.p12"]', certFile);
-    await expect(page.locator('text=Firma Digital cargada correctamente')).toBeVisible({ timeout: 5000 });
 
-    // 2. Cargar folios CAF mockeado (.xml)
+    // CAF still validates client-side with a short delay after file select.
     const cafFile = {
       name: 'caf_mock.xml',
       mimeType: 'text/xml',
@@ -66,8 +72,8 @@ test.describe('Flujo de Facturación Electrónica (DTE) y Gestión de Cobros', (
     await expect(draftInvoiceRow.locator('text=Aceptado SII')).toBeVisible({ timeout: 8000 });
 
     // Verificar que aparezcan los botones de visualización oficial (PDF y XML)
-    await expect(draftInvoiceRow.locator('text=Ver PDF DTE')).toBeVisible();
-    await expect(draftInvoiceRow.locator('text=XML DTE')).toBeVisible();
+    await expect(draftInvoiceRow.getByRole('link', { name: /ver pdf dte/i })).toBeVisible();
+    await expect(draftInvoiceRow.getByRole('button', { name: /xml dte/i })).toBeVisible();
 
     // Verificar que se muestre la tarjeta de documento generado en el tope
     await expect(page.locator('text=Documento generado')).toBeVisible();

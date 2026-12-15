@@ -13,45 +13,64 @@ import Link from "next/link";
 
 const SABORE_DEFAULT_TENANT_ID = "211edcae-b525-4d11-9413-1f659d5e846b";
 
+function getFallbackCatalogProducts() {
+  const categoryCounters: Record<string, number> = {};
+  return mockCatalogProducts.map((p) => {
+    const category = getMajorCategory(p.name);
+    if (!categoryCounters[category]) {
+      categoryCounters[category] = 0;
+    }
+    categoryCounters[category]++;
+    const sequence = String(categoryCounters[category]).padStart(4, "0");
+
+    const catIndex = category === "Plásticos" ? "01" : category === "Papel" ? "02" : "03";
+
+    const base12 = `780123${catIndex}${sequence}`;
+    let sum = 0;
+    for (let i = 0; i < 12; i++) {
+      const digit = parseInt(base12[i], 10);
+      sum += i % 2 === 0 ? digit * 1 : digit * 3;
+    }
+    const checkDigit = (10 - (sum % 10)) % 10;
+    const barcode = `${base12}${checkDigit}`;
+
+    return {
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      barcode,
+      category,
+      unitPrice: p.price,
+      stockQuantity: p.stock,
+      imageUrl: p.imageUrl,
+    };
+  });
+}
+
 async function getCatalogProducts(user: AuthUser | null) {
   if (!isSupabaseConfigured()) {
-    const categoryCounters: Record<string, number> = {};
-    return mockCatalogProducts.map((p) => {
-      const category = getMajorCategory(p.name);
-      if (!categoryCounters[category]) {
-        categoryCounters[category] = 0;
-      }
-      categoryCounters[category]++;
-      const sequence = String(categoryCounters[category]).padStart(4, "0");
-      
-      const catIndex = category === "Plásticos" ? "01" : category === "Papel" ? "02" : "03";
-      
-      const base12 = `780123${catIndex}${sequence}`;
-      let sum = 0;
-      for (let i = 0; i < 12; i++) {
-        const digit = parseInt(base12[i], 10);
-        sum += i % 2 === 0 ? digit * 1 : digit * 3;
-      }
-      const checkDigit = (10 - (sum % 10)) % 10;
-      const barcode = `${base12}${checkDigit}`;
+    return getFallbackCatalogProducts();
+  }
 
-      return {
+  try {
+    // Authenticated users use their tenant client; guests use admin + default tenant.
+    if (user) {
+      const supabase = await createAuthenticatedSupabaseClient();
+      const products = await listProducts(supabase, user.tenantId);
+      return products.map((p) => ({
         id: p.id,
         name: p.name,
         sku: p.sku,
-        barcode,
-        category,
-        unitPrice: p.price,
-        stockQuantity: p.stock,
+        barcode: p.barcode,
+        category: getMajorCategory(p.name),
+        unitPrice: p.unitPrice,
+        stockQuantity: p.stockQuantity,
         imageUrl: p.imageUrl,
-      };
-    });
-  }
+      }));
+    }
 
-  // Si hay usuario logueado, usar su cliente e ID de tenant
-  if (user) {
-    const supabase = await createAuthenticatedSupabaseClient();
-    const products = await listProducts(supabase, user.tenantId);
+    const adminSupabase = createSupabaseAdminClient();
+    const products = await listProducts(adminSupabase, SABORE_DEFAULT_TENANT_ID);
     return products.map((p) => ({
       id: p.id,
       name: p.name,
@@ -62,21 +81,10 @@ async function getCatalogProducts(user: AuthUser | null) {
       stockQuantity: p.stockQuantity,
       imageUrl: p.imageUrl,
     }));
+  } catch (error) {
+    console.error("Catalog products unavailable; using fallback catalog.", error);
+    return getFallbackCatalogProducts();
   }
-
-  // Si es un invitado, usar el admin client con bypass de RLS y el tenant por defecto
-  const adminSupabase = createSupabaseAdminClient();
-  const products = await listProducts(adminSupabase, SABORE_DEFAULT_TENANT_ID);
-  return products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    sku: p.sku,
-    barcode: p.barcode,
-    category: getMajorCategory(p.name),
-    unitPrice: p.unitPrice,
-    stockQuantity: p.stockQuantity,
-    imageUrl: p.imageUrl,
-  }));
 }
 
 export default async function CatalogPage() {
