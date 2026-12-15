@@ -18,7 +18,9 @@ Separar claramente los accesos entre administración y operación comercial, evi
 | Ruta | Admin | Ventas | Finanzas | Bodega | RRHH |
 |---|---|---|---|---|---|
 | `/` | SI | SI | SI | SI | SI |
-| `/ventas` | SI | SI | NO | NO | NO |
+| `/pos` | SI | SI | NO | NO | NO |
+| `/ventas` | SI | SI | SI | NO | NO |
+| `/cotizaciones` | SI | SI | NO | NO | NO |
 | `/facturacion` | SI | SI | SI | NO | NO |
 | `/crm` | SI | SI | NO | NO | NO |
 | `/catalogo` | SI | SI | NO | SI | NO |
@@ -28,12 +30,14 @@ Separar claramente los accesos entre administración y operación comercial, evi
 | `/finanzas/flujo-caja` | SI | NO | SI | NO | NO |
 | `/finanzas/conciliacion` | SI | NO | SI | NO | NO |
 | `/finanzas/estado-resultados` | SI | NO | SI | NO | NO |
+| `/finanzas/impuestos` | SI | NO | SI | NO | NO |
 | `/empleados` | SI | NO | NO | NO | SI |
 | `/rrhh/nomina` | SI | NO | SI | NO | SI |
 | `/rrhh/portal` | SI | NO | NO | NO | SI |
-| `/reportes` | SI | NO | SI | NO | SI |
+| `/reportes` | SI | SI | SI | SI | SI |
 | `/sucursales` | SI | NO | NO | NO | NO |
 | `/usuarios` | SI | NO | NO | NO | NO |
+| `/configuracion` | SI | NO | NO | NO | NO |
 
 ## Flujo de Implementación Técnica
 

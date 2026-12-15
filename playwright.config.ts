@@ -6,14 +6,13 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   timeout: 90000,
   testDir: './tests/e2e',
-  /* Run tests in files in parallel */
-  fullyParallel: true,
+  /* Keep E2E serial: shared mock state + one webServer with bypass env. */
+  fullyParallel: false,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -43,7 +42,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    // Always boot with PLAYWRIGHT_TEST_BYPASS — reusing a local `next` without
+    // that env makes issue/payment actions hit real Supabase and fail.
+    reuseExistingServer: false,
     env: {
       PLAYWRIGHT_TEST_BYPASS: 'true',
     },

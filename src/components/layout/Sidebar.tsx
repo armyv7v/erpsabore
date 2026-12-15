@@ -2,7 +2,6 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { navigationSections } from "@/lib/navigation";
@@ -38,12 +37,12 @@ export default function Sidebar({ user, mode = "desktop", onNavigate }: SidebarP
     >
       <div className="flex h-14 items-center justify-between px-4">
         <Link href="/" onClick={onNavigate} className="flex items-center">
-          <Image
+          {/* Plain img: next/image warns when CSS resizes one axis of the brand mark. */}
+          <img
             src="/brand/logo_camel_sin_fondo.png"
             alt="Saboré Insumos"
             width={132}
             height={32}
-            priority
             className="h-8 w-auto object-contain"
           />
         </Link>

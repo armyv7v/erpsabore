@@ -36,6 +36,11 @@ export function assertSupabaseConfigured() {
 }
 
 export function hasSupabaseAdminConfigured() {
+  // Bypass uses a fake tenant id — never hit the real service-role client.
+  if (isPlaywrightBypassActive()) {
+    return false;
+  }
+
   const { url, serviceRoleKey } = getSupabaseAdminEnv();
   return Boolean(url && serviceRoleKey);
 }
