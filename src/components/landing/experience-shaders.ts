@@ -13,6 +13,7 @@ uniform float uScroll;
 uniform float uOrbit;
 uniform float uFit;
 uniform float uCamX;
+uniform float uShot;
 
 float hash(vec2 p){
   p = fract(p * vec2(123.34, 456.21));
@@ -34,62 +35,98 @@ vec2 opU(vec2 a, vec2 b){
   return a.x < b.x ? a : b;
 }
 
+float shotW(){
+  return 1.0 - smoothstep(0.5, 1.5, uShot);
+}
+
+void shotAt(float i, out vec3 c, out float d, out float y, out float pt){
+  if (i < 0.5){ c = vec3(0.0, 0.10, 0.0); d = 4.15; y = 0.0; pt = 0.03; }
+  else if (i < 1.5){ c = vec3(-0.08, 0.40, 0.05); d = 1.55; y = 0.10; pt = 0.02; }
+  else if (i < 2.5){ c = vec3(0.52, -0.28, 0.05); d = 1.45; y = -0.16; pt = 0.10; }
+  else if (i < 3.5){ c = vec3(-0.50, -0.26, 0.05); d = 1.35; y = 0.18; pt = 0.05; }
+  else if (i < 4.5){ c = vec3(0.80, -0.40, 0.32); d = 1.30; y = -0.20; pt = 0.12; }
+  else { c = vec3(0.0, 0.05, 0.0); d = 5.40; y = 0.32; pt = 0.10; }
+}
+
 vec3 scenePoint(vec3 p){
+  float w = shotW();
   vec3 q = p / uFit;
-  q.xz = rot2(uOrbit + uPointer.x * 0.34) * q.xz;
-  q.yz = rot2(-0.08 + uPointer.y * 0.16 + uScroll * 0.12) * q.yz;
-  q.y += uScroll * 0.03;
+  q.xz = rot2(uOrbit * w) * q.xz;
+  q.yz = rot2(uPointer.y * 0.12 * w) * q.yz;
+  q.y += uScroll * 0.03 * w;
   return q;
 }
 
-vec3 bookPoint(vec3 p){
-  vec3 q = p - vec3(0.66, -0.30, 0.42);
-  q.xz = rot2(-0.36) * q.xz;
-  q.yz = rot2(-0.18 + 0.012 * sin(uTime * 0.55)) * q.yz;
+vec3 panelPoint(vec3 sp){
+  vec3 q = sp - vec3(0.0, 0.02 + 0.006 * sin(uTime * 0.4), 0.0);
+  q.yz = rot2(0.08 + 0.005 * sin(uTime * 0.33)) * q.yz;
+  q.xy = rot2(-0.02) * q.xy;
+  return q;
+}
+
+vec3 chipPoint(vec3 p){
+  vec3 q = p - vec3(0.86, -0.52 + 0.008 * sin(uTime * 0.6 + 1.7), 0.34);
+  q.yz = rot2(0.12) * q.yz;
+  q.xy = rot2(-0.05) * q.xy;
   return q;
 }
 
 vec2 mapObject(vec3 p){
-  float bob = 0.004 * sin(uTime * 0.42);
+  vec3 q = panelPoint(p);
+  float zUI = 0.047;
 
-  vec3 qa = p - vec3(-0.40, -0.40 + bob, 0.02);
-  qa.xz = rot2(0.12 + 0.006 * sin(uTime * 0.35)) * qa.xz;
-  float boxA = sdRoundBox(qa, vec3(0.34, 0.18, 0.29), 0.035);
-
-  vec3 qb = p - vec3(0.05, -0.06 + bob * 0.8, 0.02);
-  qb.xz = rot2(-0.10) * qb.xz;
-  float boxB = sdRoundBox(qb, vec3(0.29, 0.16, 0.25), 0.030);
-
-  vec3 qc = p - vec3(-0.14, 0.23 + bob * 0.6, 0.06);
-  qc.xz = rot2(0.14) * qc.xz;
-  float boxC = sdRoundBox(qc, vec3(0.24, 0.13, 0.21), 0.025);
-
-  vec3 ql = p - vec3(0.07, -0.03 + bob * 0.8, 0.272);
-  ql.xz = rot2(-0.10) * ql.xz;
-  float label = sdRoundBox(ql, vec3(0.13, 0.07, 0.0025), 0.002);
-
-  vec3 qt = p - vec3(-0.14, 0.36 + bob * 0.6, 0.06);
-  qt.xz = rot2(0.14) * qt.xz;
-  float tape = sdRoundBox(qt, vec3(0.035, 0.003, 0.20), 0.002);
-
-  vec3 bp = bookPoint(p);
-  float cover = sdRoundBox(bp - vec3(0.0, 0.0, -0.006), vec3(0.35, 0.27, 0.020), 0.012);
-  float pageL = sdRoundBox(bp - vec3(-0.17, 0.0, 0.022), vec3(0.16, 0.24, 0.006), 0.004);
-  float pageR = sdRoundBox(bp - vec3(0.17, 0.0, 0.022), vec3(0.16, 0.24, 0.006), 0.004);
-  float ribbon = sdRoundBox(bp - vec3(0.14, -0.21, 0.033), vec3(0.018, 0.060, 0.003), 0.002);
-
-  float table = sdRoundBox(p - vec3(0.0, -0.66, 0.0), vec3(2.2, 0.07, 1.5), 0.04);
-
-  vec2 res = vec2(table, 0.0);
-  res = opU(res, vec2(boxA, 1.0));
-  res = opU(res, vec2(boxB, 1.0));
-  res = opU(res, vec2(boxC, 1.0));
-  res = opU(res, vec2(label, 4.0));
-  res = opU(res, vec2(tape, 5.0));
-  res = opU(res, vec2(cover, 2.0));
-  res = opU(res, vec2(pageL, 3.0));
-  res = opU(res, vec2(pageR, 3.0));
-  res = opU(res, vec2(ribbon, 6.0));
+  vec2 res = vec2(1e5, 0.0);
+  // chasis del panel (cafe oscuro) y pantalla (marfil)
+  res = opU(res, vec2(sdRoundBox(q, vec3(1.10, 0.72, 0.040), 0.014), 1.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.0, 0.0, 0.038), vec3(1.04, 0.66, 0.006), 0.010), 2.0));
+  // barra superior y chip de acento
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.0, 0.585, zUI), vec3(1.04, 0.075, 0.003), 0.004), 3.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.90, 0.585, zUI + 0.002), vec3(0.075, 0.020, 0.004), 0.003), 8.0));
+  // barra lateral e items de menu
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.93, -0.015, zUI), vec3(0.11, 0.50, 0.0028), 0.004), 4.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.93, 0.28, zUI + 0.002), vec3(0.085, 0.011, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.93, 0.18, zUI + 0.002), vec3(0.070, 0.011, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.93, 0.08, zUI + 0.002), vec3(0.078, 0.011, 0.003), 0.002), 7.0));
+  // tarjetas KPI
+  vec3 c1 = q - vec3(-0.52, 0.36, zUI + 0.001);
+  vec3 c2 = q - vec3(0.12, 0.36, zUI + 0.001);
+  vec3 c3 = q - vec3(0.76, 0.36, zUI + 0.001);
+  res = opU(res, vec2(sdRoundBox(c1, vec3(0.28, 0.105, 0.004), 0.007), 5.0));
+  res = opU(res, vec2(sdRoundBox(c2, vec3(0.28, 0.105, 0.004), 0.007), 5.0));
+  res = opU(res, vec2(sdRoundBox(c3, vec3(0.28, 0.105, 0.004), 0.007), 5.0));
+  res = opU(res, vec2(sdRoundBox(c1 - vec3(-0.10, 0.035, 0.004), vec3(0.14, 0.028, 0.005), 0.004), 8.0));
+  res = opU(res, vec2(sdRoundBox(c2 - vec3(-0.10, 0.035, 0.004), vec3(0.14, 0.028, 0.005), 0.004), 8.0));
+  res = opU(res, vec2(sdRoundBox(c3 - vec3(-0.10, 0.035, 0.004), vec3(0.14, 0.028, 0.005), 0.004), 10.0));
+  res = opU(res, vec2(sdRoundBox(c1 - vec3(-0.12, -0.045, 0.004), vec3(0.16, 0.011, 0.004), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(c2 - vec3(-0.12, -0.045, 0.004), vec3(0.16, 0.011, 0.004), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(c3 - vec3(-0.12, -0.045, 0.004), vec3(0.16, 0.011, 0.004), 0.002), 7.0));
+  // titulo de seccion
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.12, 0.16, zUI), vec3(0.42, 0.014, 0.003), 0.003), 7.0));
+  // grafico de barras (pedidos por canal)
+  float h1 = 0.16, h2 = 0.26, h3 = 0.20, h4 = 0.34, h5 = 0.24, h6 = 0.42, h7 = 0.30;
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.10, -0.52 + h1 * 0.5, zUI), vec3(0.045, h1 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.24, -0.52 + h2 * 0.5, zUI), vec3(0.045, h2 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.38, -0.52 + h3 * 0.5, zUI), vec3(0.045, h3 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.52, -0.52 + h4 * 0.5, zUI), vec3(0.045, h4 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.66, -0.52 + h5 * 0.5, zUI), vec3(0.045, h5 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.80, -0.52 + h6 * 0.5, zUI), vec3(0.045, h6 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.94, -0.52 + h7 * 0.5, zUI), vec3(0.045, h7 * 0.5, 0.003), 0.004), 6.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(0.52, -0.525, zUI), vec3(0.50, 0.005, 0.003), 0.002), 7.0));
+  // filas de la tabla de pedidos
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.54, -0.16, zUI), vec3(0.18, 0.013, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.60, -0.26, zUI), vec3(0.12, 0.013, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.56, -0.36, zUI), vec3(0.16, 0.013, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(q - vec3(-0.62, -0.46, zUI), vec3(0.10, 0.013, 0.003), 0.002), 7.0));
+  // tarjeta flotante de cumplimiento
+  vec3 qc = chipPoint(p);
+  res = opU(res, vec2(sdRoundBox(qc, vec3(0.26, 0.175, 0.014), 0.010), 9.0));
+  res = opU(res, vec2(sdRoundBox(qc - vec3(0.0, 0.0, 0.0145), vec3(0.23, 0.145, 0.002), 0.006), 2.0));
+  vec2 dq = qc.xy - vec2(-0.11, 0.0);
+  float ring = length(vec2(length(dq) - 0.055, qc.z - 0.0175)) - 0.014;
+  res = opU(res, vec2(ring, 10.0));
+  res = opU(res, vec2(sdRoundBox(qc - vec3(0.10, 0.045, 0.0175), vec3(0.085, 0.013, 0.003), 0.002), 8.0));
+  res = opU(res, vec2(sdRoundBox(qc - vec3(0.10, 0.0, 0.0175), vec3(0.065, 0.011, 0.003), 0.002), 7.0));
+  res = opU(res, vec2(sdRoundBox(qc - vec3(0.10, -0.045, 0.0175), vec3(0.075, 0.011, 0.003), 0.002), 7.0));
   return res;
 }
 
@@ -130,72 +167,88 @@ vec3 backdrop(vec2 p){
   c += vec3(0.902, 0.659, 0.408) * exp(-length(warmPos) * 4.0) * 0.10;
   vec2 olivePos = p - vec2(-0.42, 0.30);
   c += vec3(0.259, 0.263, 0.110) * exp(-length(olivePos) * 4.2) * 0.040;
+  vec2 underPos = p - vec2(0.10, -0.55);
+  c += vec3(0.604, 0.373, 0.149) * exp(-length(underPos) * 2.2) * 0.050;
   return c;
 }
 
 vec3 shade(vec3 p, vec3 n, vec3 rd, float mat){
   vec3 sp = scenePoint(p);
-  vec3 bp = bookPoint(sp);
+  vec3 pp = panelPoint(sp);
   vec3 base = vec3(0.5);
 
-  if (mat == 0.0){
-    base = vec3(0.82, 0.78, 0.70);
-    base *= 0.94 + 0.05 * hash(floor(sp.xz * 70.0));
-    float c1 = exp(-length((sp.xz - vec2(-0.12, 0.18)) / vec2(0.62, 0.40)));
-    float c2 = exp(-length((sp.xz - vec2(0.62, 0.35)) / vec2(0.42, 0.34)));
-    base *= 1.0 - clamp(c1 + c2, 0.0, 1.0) * 0.36;
-  } else if (mat == 1.0){
-    base = vec3(0.60, 0.42, 0.25);
-    base *= 0.93 + 0.07 * hash(floor(sp.xz * 120.0 + sp.y * 36.0));
-    base += vec3(0.045, 0.028, 0.012) * smoothstep(0.10, 0.38, sp.y);
+  if (mat == 1.0){
+    base = vec3(0.133, 0.086, 0.063);
+    base *= 0.96 + 0.04 * hash(floor(sp.xz * 90.0));
   } else if (mat == 2.0){
-    base = vec3(0.15, 0.085, 0.045);
-    float edge = smoothstep(0.31, 0.35, abs(bp.x)) + smoothstep(0.23, 0.27, abs(bp.y));
-    base = mix(base, vec3(0.55, 0.37, 0.15), clamp(edge, 0.0, 1.0) * 0.18);
+    base = vec3(0.953, 0.949, 0.941);
+    float gx = 1.0 - smoothstep(0.0012, 0.0030, abs(fract(pp.x / 0.11) - 0.5) * 0.11);
+    float gy = 1.0 - smoothstep(0.0012, 0.0030, abs(fract(pp.y / 0.11) - 0.5) * 0.11);
+    base = mix(base, vec3(0.898, 0.886, 0.866), max(gx, gy) * 0.5);
   } else if (mat == 3.0){
-    base = vec3(0.94, 0.91, 0.82);
-    float row = 1.0 - smoothstep(0.0, 0.014, abs(fract((bp.y + 0.24) * 13.0) - 0.5));
-    float col = 1.0 - smoothstep(0.0, 0.012, abs(abs(bp.x) - 0.14));
-    float head = smoothstep(0.155, 0.170, bp.y) * (1.0 - smoothstep(0.200, 0.210, bp.y));
-    base = mix(base, vec3(0.48, 0.27, 0.12), max(row * 0.42, col * 0.32));
-    base = mix(base, vec3(0.72, 0.48, 0.26), head * 0.18);
-    vec2 su = bp.xy - vec2(0.18, -0.10);
-    float ring = 1.0 - smoothstep(0.0, 0.006, abs(length(su) - 0.038));
-    float bar = (1.0 - smoothstep(0.0, 0.009, abs(su.x))) * (1.0 - smoothstep(0.0, 0.012, abs(su.y)));
-    float stamp = max(ring, bar);
-    base = mix(base, vec3(0.46, 0.10, 0.06), stamp * 0.85);
+    base = vec3(0.11, 0.082, 0.07);
   } else if (mat == 4.0){
-    base = vec3(0.87, 0.80, 0.66);
-    float bar = 1.0 - smoothstep(0.0, 0.012, abs(sp.y + 0.030));
-    base = mix(base, vec3(0.30, 0.20, 0.11), bar * 0.38);
+    base = vec3(0.914, 0.902, 0.880);
   } else if (mat == 5.0){
-    base = vec3(0.80, 0.69, 0.50);
-    base *= 0.94 + 0.06 * hash(floor(sp.xz * 90.0));
+    base = vec3(0.988, 0.976, 0.968);
+    base *= 1.0 + 0.03 * clamp(pp.y - 0.36, -0.2, 0.2);
+  } else if (mat == 6.0){
+    float hgt = clamp((pp.y + 0.52) / 0.42, 0.0, 1.0);
+    base = mix(vec3(0.604, 0.373, 0.149), vec3(0.902, 0.659, 0.408), hgt);
+  } else if (mat == 7.0){
+    base = vec3(0.478, 0.435, 0.404);
+  } else if (mat == 8.0){
+    base = vec3(0.604, 0.373, 0.149);
+  } else if (mat == 9.0){
+    base = vec3(1.0, 0.984, 0.992);
   } else {
-    base = vec3(0.46, 0.14, 0.06);
+    base = vec3(0.259, 0.263, 0.110);
   }
 
   float ao = calcAO(p, n);
-  vec3 L = normalize(vec3(-0.62 + 0.08 * sin(uTime * 0.35), 0.94, 0.52));
+  vec3 L = normalize(vec3(-0.55 + 0.30 * sin(uTime * 0.22), 0.90, 0.60));
   float diff = max(dot(n, L), 0.0);
   float fill = max(dot(n, normalize(vec3(0.70, 0.18, 0.45))), 0.0);
-  vec3 col = base * (0.30 + 0.18 * n.y + diff * 0.76 * ao + fill * 0.16 * ao);
+  vec3 col = base * (0.34 + 0.16 * n.y + diff * 0.72 * ao + fill * 0.14 * ao);
 
   vec3 v = -rd;
   vec3 h = normalize(L + v);
-  float spec = pow(max(dot(n, h), 0.0), 48.0);
-  col += vec3(0.98, 0.92, 0.82) * spec * (mat == 3.0 ? 0.10 : 0.26) * ao;
+  float spec = pow(max(dot(n, h), 0.0), 40.0);
+  col += vec3(0.98, 0.94, 0.86) * spec * (mat == 2.0 ? 0.22 : (mat == 1.0 ? 0.10 : 0.06)) * ao;
 
   float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
-  col += vec3(0.90, 0.78, 0.60) * fres * 0.10 * ao;
-  col += vec3(0.32, 0.16, 0.06) * max(dot(n, normalize(vec3(-0.35, -0.90, -0.15))), 0.0) * 0.12;
+  col += vec3(0.90, 0.78, 0.60) * fres * 0.08 * ao;
   return col;
 }
 
 void main(){
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  vec3 ro = vec3(-uCamX, 0.13 + 0.004 * sin(uTime * 0.32), 4.15 + uScroll * 0.50);
-  vec3 rd = normalize(vec3(p, -1.55));
+
+  float si = floor(uShot);
+  float sf = clamp(uShot - si, 0.0, 1.0);
+  sf = sf * sf * (3.0 - 2.0 * sf);
+  vec3 cA, cB; float dA, dB, yA, yB, pA, pB;
+  shotAt(si, cA, dA, yA, pA);
+  shotAt(si + 1.0, cB, dB, yB, pB);
+  vec3 target = mix(cA, cB, sf);
+  float dist = mix(dA, dB, sf);
+  float yaw = mix(yA, yB, sf);
+  float pitch = mix(pA, pB, sf);
+
+  float w = shotW();
+  target.x -= uCamX * w;
+  dist *= mix(1.0, clamp(uFit * 1.30, 0.60, 1.0), 1.0 - w);
+  dist += uScroll * 0.40 * w;
+  yaw += uOrbit * w + uPointer.x * (0.10 * w + 0.05);
+  pitch += uPointer.y * (0.10 * w + 0.02) + 0.004 * sin(uTime * 0.32) * w;
+
+  float cp = cos(pitch);
+  vec3 ro = target + dist * vec3(sin(yaw) * cp, sin(pitch), cos(yaw) * cp);
+  vec3 fw = normalize(target - ro);
+  vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(rt, fw);
+  vec3 rd = normalize(p.x * rt + p.y * up + 1.55 * fw);
+
   float t = 0.0;
   float d = 0.0;
   bool hit = false;
