@@ -7,12 +7,13 @@ import { FRAGMENT_SHADER, VERTEX_SHADER } from "./experience-shaders";
 type ExperienceStageProps = {
   paused: boolean;
   quiet: boolean;
+  shotRef: { current: number };
   onError: (message: string) => void;
 };
 
 const FREEZE = 7.5;
 
-export default function ExperienceStage({ paused, quiet, onError }: ExperienceStageProps) {
+export default function ExperienceStage({ paused, quiet, shotRef, onError }: ExperienceStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controlRef = useRef<{ start: () => void; stop: () => void } | null>(null);
   const pausedRef = useRef(paused);
@@ -55,6 +56,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       orbit: null as WebGLUniformLocation | null,
       fit: null as WebGLUniformLocation | null,
       camX: null as WebGLUniformLocation | null,
+      shot: null as WebGLUniformLocation | null,
     };
 
     let raf = 0;
@@ -69,6 +71,8 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
     let orbitVel = 0;
     let scroll = 0;
     let sTarget = 0;
+    let shot = 0;
+    let staticQueued = false;
     let fit = 1;
     let camX = 0;
     let heroVisible = true;
@@ -126,6 +130,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       ctx.uniform1f(u.orbit, orbit);
       ctx.uniform1f(u.fit, fit);
       ctx.uniform1f(u.camX, camX);
+      ctx.uniform1f(u.shot, shot);
       ctx.clearColor(0.953, 0.949, 0.941, 1);
       ctx.clear(ctx.COLOR_BUFFER_BIT);
       ctx.drawArrays(ctx.TRIANGLES, 0, 3);
@@ -164,6 +169,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       sTarget = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       const easeScroll = 1 - Math.exp(-dt * 5);
       scroll += (sTarget - scroll) * easeScroll;
+      shot += (shotRef.current - shot) * (1 - Math.exp(-dt * 4.5));
 
       draw(time);
       raf = requestAnimationFrame(loop);
@@ -206,12 +212,30 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       else start();
     }
 
+    function applyStaticState() {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      scroll = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      shot = shotRef.current;
+    }
+
+    function onStaticScroll() {
+      if (running || staticQueued) return;
+      staticQueued = true;
+      requestAnimationFrame(() => {
+        staticQueued = false;
+        if (running) return;
+        applyStaticState();
+        draw(time);
+      });
+    }
+
     function onMotionChange() {
       if (reduceMq.matches) {
         stop();
         time = FREEZE;
         px = 0;
         py = 0;
+        applyStaticState();
         draw(time);
       } else if (heroVisible) {
         start();
@@ -225,7 +249,10 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
 
     function resize() {
       const changed = syncCanvas();
-      if (changed && !running && !pausedRef.current) draw(time);
+      if (changed && !running && !pausedRef.current) {
+        applyStaticState();
+        draw(time);
+      }
     }
 
     try {
@@ -253,6 +280,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
     u.orbit = ctx.getUniformLocation(program, "uOrbit");
     u.fit = ctx.getUniformLocation(program, "uFit");
     u.camX = ctx.getUniformLocation(program, "uCamX");
+    u.shot = ctx.getUniformLocation(program, "uShot");
 
     const buffer = ctx.createBuffer() as WebGLBuffer;
     ctx.bindBuffer(ctx.ARRAY_BUFFER, buffer);
@@ -266,6 +294,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
     updateLayout();
     syncCanvas();
     sTarget = 0;
+    applyStaticState();
     draw(time);
 
     el.addEventListener("webglcontextlost", onLost, false);
@@ -273,6 +302,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("scroll", onStaticScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     let resizeObserver: ResizeObserver | null = null;
@@ -314,6 +344,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("scroll", onStaticScroll);
       document.removeEventListener("visibilitychange", onVisibilityChange);
 
       if (resizeObserver) {
@@ -336,7 +367,7 @@ export default function ExperienceStage({ paused, quiet, onError }: ExperienceSt
       ctx.deleteBuffer(buffer);
       ctx.deleteProgram(program);
     };
-  }, [onError]);
+  }, [onError, shotRef]);
 
   useEffect(() => {
     pausedRef.current = paused;
