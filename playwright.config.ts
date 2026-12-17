@@ -50,6 +50,6 @@ export default defineConfig({
     },
     stdout: 'pipe',
     stderr: 'pipe',
-    timeout: 240 * 1000,
+    timeout: 420 * 1000,
   },
 });
